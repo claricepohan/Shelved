@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shelved</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img src="../icons/icon48.png" alt="" width="22" height="22">
+    <h1>Shelved</h1>
+    <span class="db-name" id="dbName"></span>
+    <button class="icon-btn" id="openOptions" title="Settings" aria-label="Open settings">⚙</button>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <form id="form" autocomplete="off" novalidate>
+    <label class="field">
+      <span class="label">DOI <small id="doiSource" class="muted"></small></span>
+      <input id="doi" type="text" spellcheck="false" placeholder="No DOI found — paste one, or save without">
+    </label>
+
+    <label class="field">
+      <span class="label">Title</span>
+      <textarea id="title" rows="2" spellcheck="false"></textarea>
+      <small id="bib" class="muted"></small>
+    </label>
+
+    <label class="field">
+      <span class="label">Why do you want to read this?</span>
+      <textarea id="why" rows="2" placeholder="e.g. compare their editing window with our construct"></textarea>
+    </label>
+
+    <div class="field">
+      <span class="label" id="catLabel">Category</span>
+      <div id="cats" class="chips" role="group" aria-labelledby="catLabel">
+        <span class="muted small">Loading categories…</span>
+      </div>
+      <input id="newCat" type="text" class="new-cat" placeholder="+ Add new category (Enter to add)">
+    </div>
+
+    <div class="actions">
+      <button type="submit" id="saveBtn" class="primary" disabled>Save <kbd>↵</kbd></button>
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+
+  <section id="done" class="done" hidden>
+    <div class="check">Shelved ✓</div>
+    <a id="doneLink" href="#" target="_blank" rel="noopener">Open in Notion ↗</a>
+    <p id="summaryLine" class="muted small"></p>
+  </section>
+
+  <footer id="footer" class="footer" hidden>
+    <span id="footerText"></span>
+    <button type="button" id="retrySummaries" class="link-btn" hidden>Retry summary</button>
+  </footer>
+
+  <script src="../lib/doi.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

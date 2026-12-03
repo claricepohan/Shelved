@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shelved settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../icons/icon128.png" alt="" width="40" height="40">
+      <div>
+        <h1>Shelved</h1>
+        <p class="muted">Settings are stored only in this browser (chrome.storage.local).</p>
+      </div>
+    </header>
+
+    <form id="form" autocomplete="off">
+      <section>
+        <h2>Notion</h2>
+        <label>Integration token
+          <div class="row">
+            <input id="notionToken" type="password" placeholder="ntn_…" spellcheck="false">
+            <button type="button" class="ghost" data-toggle="notionToken">Show</button>
+          </div>
+          <small>notion.so/profile/integrations → your integration → Internal Integration Secret.</small>
+        </label>
+        <label>Notion page or database link
+          <input id="databaseId" type="text" placeholder="Paste the “Research paper tracker” page link" spellcheck="false">
+          <small>The link of the page that holds your table works, as does the table's own link or a 32-character ID.</small>
+        </label>
+        <label>Table name on that page
+          <input id="databaseName" type="text" spellcheck="false">
+          <small>New papers are saved into the table with this name (not Archive).</small>
+        </label>
+        <details>
+          <summary>Notion property names</summary>
+          <p class="muted">Shelved writes only these properties. Everything else in your database is left untouched.</p>
+          <div class="grid">
+            <label>Title <input id="prop-title" type="text"></label>
+            <label>DOI <input id="prop-doi" type="text"></label>
+            <label>Category (multi-select) <input id="prop-category" type="text"></label>
+            <label>One-line summary <input id="prop-summary" type="text"></label>
+            <label>Why <input id="prop-why" type="text"></label>
+          </div>
+        </details>
+        <div class="row">
+          <button type="button" id="testNotion" class="ghost">Test Notion connection</button>
+          <span id="notionResult" class="result" role="status"></span>
+        </div>
+        <ul id="notionProblems" class="problems"></ul>
+      </section>
+
+      <section>
+        <h2>Gemini (one-line summaries)</h2>
+        <label>API key
+          <div class="row">
+            <input id="geminiKey" type="password" placeholder="From aistudio.google.com/apikey" spellcheck="false">
+            <button type="button" class="ghost" data-toggle="geminiKey">Show</button>
+          </div>
+          <small>Sent in the <code>x-goog-api-key</code> header, never in the URL.</small>
+        </label>
+        <label>Model
+          <input id="geminiModel" type="text" list="models" spellcheck="false">
+          <datalist id="models">
+            <option value="gemini-3.5-flash-lite">
+            <option value="gemini-3.1-flash-lite">
+            <option value="gemini-3.6-flash">
+          </datalist>
+          <small>Any Gemini model ID from ai.google.dev/gemini-api/docs/models.</small>
+        </label>
+        <div class="row">
+          <button type="button" id="testGemini" class="ghost">Test Gemini</button>
+          <span id="geminiResult" class="result" role="status"></span>
+        </div>
+      </section>
+
+      <section>
+        <h2>CrossRef (optional)</h2>
+        <label>Contact email for CrossRef's "polite pool"
+          <input id="crossrefMailto" type="email" placeholder="Optional — leave blank to stay anonymous">
+          <small>CrossRef gives slightly faster, more reliable service to requests that include a contact address.</small>
+        </label>
+      </section>
+
+      <div class="sticky">
+        <button type="submit" class="primary">Save settings</button>
+        <span id="saveResult" class="result" role="status"></span>
+      </div>
+    </form>
+
+    <section>
+      <h2>Saved without a summary</h2>
+      <div class="row">
+        <button type="button" id="retrySummaries" class="ghost">Retry summary</button>
+        <span id="retryResult" class="result" role="status"></span>
+      </div>
+      <ul id="pendingList" class="items"></ul>
+    </section>
+
+    <section>
+      <h2>Waiting to sync (offline queue)</h2>
+      <div class="row">
+        <button type="button" id="processQueue" class="ghost">Retry now</button>
+        <span id="queueResult" class="result" role="status"></span>
+      </div>
+      <ul id="queueList" class="items"></ul>
+    </section>
+
+    <section>
+      <h2>Keyboard shortcut</h2>
+      <p>Default: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> on Mac).
+        Current: <b id="shortcut">—</b>.
+        Change it at <code>chrome://extensions/shortcuts</code>.</p>
+    </section>
+  </main>
+  <script src="../lib/settings.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

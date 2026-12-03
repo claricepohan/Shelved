@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Saved publisher pages used by test/harness.html — copyrighted HTML, re-download with test/fetch-fixtures.sh
+test/fixtures/
+
+# Packaged builds
+*.zip
+*.crx
+*.pem

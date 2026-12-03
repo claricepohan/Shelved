@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shelved extractor tests</title>
+  <style>
+    body { font: 13px/1.4 -apple-system, sans-serif; margin: 20px; background: #fff; color: #111; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border: 1px solid #ddd; padding: 4px 6px; text-align: left; vertical-align: top; }
+    .pass { color: #176b2c; font-weight: 600; } .fail { color: #b00020; font-weight: 600; }
+    code { font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Shelved extractor tests</h1>
+  <p>Serve the <code>shelved/</code> folder over HTTP (e.g. <code>python3 -m http.server 8765</code>) and open
+    <code>http://localhost:8765/test/harness.html</code>. Runs the real <code>lib/doi.js</code> and
+    <code>content/extractor.js</code> against saved pages, with <code>location</code> set to each page's original URL.</p>
+  <h2 id="summary">Running…</h2>
+  <table><thead><tr><th>Case</th><th>Expected</th><th>Got</th><th>Source</th><th>Title / journal / year</th></tr></thead>
+    <tbody id="rows"></tbody></table>
+  <script src="../lib/doi.js"></script>
+  <script>
+  'use strict';
+  const FIXTURES = [
+    { name: 'Nature article', file: 'fixtures/nature.html', url: 'https://www.nature.com/articles/s41586-019-1711-4', expect: '10.1038/s41586-019-1711-4' },
+    { name: 'PMC article', file: 'fixtures/pmc.html', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6907074/', expect: '10.1038/s41586-019-1711-4' },
+    { name: 'PLOS Biology article', file: 'fixtures/plos.html', url: 'https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3000411', expect: '10.1371/journal.pbio.3000411' }
+  ];
+  // Synthetic pages exercising the fallbacks (no meta tags).
+  const SYNTHETIC = [
+    { name: 'URL only: bioRxiv versioned', url: 'https://www.biorxiv.org/content/10.1101/2023.06.07.544066v2.full', html: '<html><body><p>Preprint</p></body></html>', expect: '10.1101/2023.06.07.544066' },
+    { name: 'URL only: Wiley /doi/full/', url: 'https://onlinelibrary.wiley.com/doi/full/10.1002/adtp.202400144', html: '<html><body></body></html>', expect: '10.1002/adtp.202400144' },
+    { name: 'URL only: Science /doi/', url: 'https://www.science.org/doi/10.1126/science.abc1234', html: '<html><body></body></html>', expect: '10.1126/science.abc1234' },
+    { name: 'Text: labelled DOI beats references', url: 'https://example.org/article/42',
+      html: '<html><body><h1>A paper</h1><p>Published 2024. doi: 10.5555/own.paper.2024.</p><p>Body text citing (10.1111/cited.one).</p><h2>References</h2>\n<ol><li>X. 10.1111/cited.one</li><li>Y. 10.2222/cited.two</li><li>Z. 10.3333/cited.three</li></ol></body></html>',
+      expect: '10.5555/own.paper.2024' },
+    { name: 'No DOI anywhere', url: 'https://example.org/blog/post', html: '<html><head><title>Blog post</title></head><body><p>Nothing here.</p></body></html>', expect: '' }
+  ];
+  const CLEAN_CASES = [
+    ['https://doi.org/10.1038/S41586-019-1711-4', '10.1038/s41586-019-1711-4'],
+    ['doi:10.1371/journal.pbio.3000411.', '10.1371/journal.pbio.3000411'],
+    ['https://dx.doi.org/10.1016/S0092-8674(00)80001-1', '10.1016/s0092-8674(00)80001-1'],
+    ['(see 10.1016/j.cell.2020.01.001)', '10.1016/j.cell.2020.01.001'],
+    ['10.1101/2024.05.01.592000v3.full.pdf', '10.1101/2024.05.01.592000'],
+    ['https://onlinelibrary.wiley.com/doi/epdf/10.1002%2Fanie.202401234', '10.1002/anie.202401234'],
+    ['ISSN 1234-5678', ''],
+    ['', '']
+  ];
+
+  function row(cells, ok) {
+    const tr = document.createElement('tr');
+    cells.forEach((c, i) => {
+      const td = document.createElement('td');
+      td.textContent = c;
+      if (i === 2) td.className = ok ? 'pass' : 'fail';
+      tr.append(td);
+    });
+    document.getElementById('rows').append(tr);
+  }
+
+  async function run() {
+    const src = await (await fetch('../content/extractor.js')).text();
+    // Direct eval inside this function sees the fake `location` and `document`.
+    const runExtractor = new Function('location', 'document', '__src', 'return eval(__src);');
+    const results = [];
+
+    const cases = [];
+    for (const f of FIXTURES) cases.push({ ...f, html: await (await fetch(f.file)).text() });
+    cases.push(...SYNTHETIC);
+
+    for (const c of cases) {
+      // Render in a sandboxed iframe (scripts disabled) so innerText reflects real layout.
+      const frame = document.createElement('iframe');
+      frame.setAttribute('sandbox', 'allow-same-origin');
+      frame.style.cssText = 'position:absolute;left:-10000px;width:1200px;height:800px';
+      document.body.append(frame);
+      await new Promise(res => { frame.onload = res; frame.srcdoc = c.html; });
+      const doc = frame.contentDocument;
+      let r;
+      try { r = runExtractor(new URL(c.url), doc, src); } catch (e) { r = { doi: 'ERROR: ' + e.message }; }
+      frame.remove();
+      const ok = r.doi === c.expect;
+      results.push({ name: c.name, ok, got: r.doi, source: r.doiSource });
+      row([c.name, c.expect || '(none)', r.doi || '(none)', r.doiSource || '—',
+        [r.title, r.journal, r.year, r.abstract ? `abstract ${r.abstract.length} chars` : 'no abstract'].filter(Boolean).join(' | ')], ok);
+    }
+    for (const [input, expect] of CLEAN_CASES) {
+      const got = ShelvedDOI.clean(input);
+      const ok = got === expect;
+      results.push({ name: 'clean: ' + input, ok, got });
+      row(['clean(' + JSON.stringify(input) + ')', expect || '(none)', got || '(none)', 'lib/doi.js', ''], ok);
+    }
+    const failed = results.filter(r => !r.ok).length;
+    document.getElementById('summary').textContent = failed ? `${failed} of ${results.length} FAILED` : `All ${results.length} passed`;
+    window.__results = results;
+  }
+  run();
+  </script>
+</body>
+</html>
